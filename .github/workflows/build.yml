@@ -2,7 +2,7 @@ name: Build VoidLink IPA
 
 on:
   push:
-    branches: ["build/voidlink-20261205"]
+    branches: ["build-ipa"]
   workflow_dispatch:
 
 permissions:
@@ -34,6 +34,6 @@ jobs:
           unzip -t ../VoidLink.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: VoidLink-4d49b49-unsigned
+          name: VoidLink-${{ github.sha }}-unsigned
           path: build/VoidLink.ipa
           if-no-files-found: error
