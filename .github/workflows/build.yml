@@ -4,12 +4,47 @@ on:
   push:
     branches: ["build-ipa"]
   workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
 
-permissions:
-  contents: read
+concurrency:
+  group: voidlink-integration-ipa
+  cancel-in-progress: false
+
+permissions: {}
 
 jobs:
+  upstream:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+      build: ${{ steps.source.outputs.build }}
+    steps:
+      - name: Resolve upstream Integration and look for its IPA
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          upstream='https://github.com/The-Fried-Fish/VoidLink-previously-moonlight-zwm.git'
+          sha="$(git ls-remote --exit-code "$upstream" refs/heads/Integration | cut -f1)"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Upstream Integration: $sha"
+          build=true
+          if [[ "$EVENT_NAME" == schedule ]]; then
+            count="$(gh api --method GET "repos/$GH_REPO/actions/artifacts" -f name="VoidLink-$sha-unsigned" --jq '[.artifacts[] | select(.expired == false)] | length')"
+            if (( count > 0 )); then build=false; fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: upstream
+    if: needs.upstream.outputs.build == 'true'
     runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
@@ -21,6 +56,9 @@ jobs:
           df -h
       - uses: actions/checkout@v4
         with:
+          repository: The-Fried-Fish/VoidLink-previously-moonlight-zwm
+          ref: ${{ needs.upstream.outputs.sha }}
+          persist-credentials: false
           submodules: recursive
       - name: Verify EasyTier archive
         run: |
@@ -40,6 +78,6 @@ jobs:
           unzip -t ../VoidLink.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: VoidLink-${{ github.sha }}-unsigned
+          name: VoidLink-${{ needs.upstream.outputs.sha }}-unsigned
           path: build/VoidLink.ipa
           if-no-files-found: error
