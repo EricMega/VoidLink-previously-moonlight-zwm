@@ -10,9 +10,15 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
+      - name: Runner diagnostics
+        run: |
+          sw_vers
+          uname -m
+          xcodebuild -version
+          df -h
       - uses: actions/checkout@v4
         with:
           submodules: recursive
