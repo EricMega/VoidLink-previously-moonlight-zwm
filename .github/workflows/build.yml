@@ -1,11 +1,8 @@
 name: Build VoidLink IPA
 
+# Automatic builds have moved to Eric's Mac. Keep manual fallback only.
 on:
-  push:
-    branches: ["build-ipa"]
   workflow_dispatch:
-  schedule:
-    - cron: '17 */6 * * *'
 
 concurrency:
   group: voidlink-integration-ipa
